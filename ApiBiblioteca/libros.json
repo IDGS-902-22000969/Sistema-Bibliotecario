@@ -1,0 +1,23 @@
+[
+    {
+        "id": 1,
+        "titulo": "El Principito",
+        "autor": "Antoine de Saint-Exupéry",
+        "editorial": "Planeta",
+        "anio": 1943
+    },
+    {
+        "id": 2,
+        "titulo": "Don Quijote de la Mancha",
+        "autor": "Miguel de Cervantes",
+        "editorial": "HWG",
+        "anio": 1605
+    },
+    {
+        "anio": 1678,
+        "autor": "Williams Sharkpear",
+        "editorial": "Oxfort",
+        "titulo": "La cumbre Escarlata",
+        "id": 5
+    }
+]

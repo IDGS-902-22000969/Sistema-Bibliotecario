@@ -1,0 +1,11 @@
+# Flask / Python
+venv/
+__pycache__/
+*.pyc
+.env
+
+# Android
+.gradle/
+build/
+local.properties
+*.apk
