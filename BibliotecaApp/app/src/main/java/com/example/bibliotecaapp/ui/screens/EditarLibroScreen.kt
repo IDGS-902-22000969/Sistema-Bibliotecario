@@ -1,28 +1,16 @@
 package com.example.bibliotecaapp.ui.screens
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bibliotecaapp.data.model.Libro
 import com.example.bibliotecaapp.viewmodel.LibroViewModel
+
 
 @Composable
 fun EditarLibroScreen(
@@ -31,20 +19,40 @@ fun EditarLibroScreen(
     viewModel: LibroViewModel = viewModel()
 ) {
 
+
     val libro by viewModel.libro.collectAsState()
+
     val cargando by viewModel.cargando.collectAsState()
-    val error by viewModel.error.collectAsState()
+
+    val errorServidor by viewModel.error.collectAsState()
+
+    val exito by viewModel.exito.collectAsState()
+
+
 
     var titulo by remember { mutableStateOf("") }
     var autor by remember { mutableStateOf("") }
     var editorial by remember { mutableStateOf("") }
     var anio by remember { mutableStateOf("") }
 
-    LaunchedEffect(Unit) {
+
+
+    var errorTitulo by remember { mutableStateOf("") }
+    var errorAutor by remember { mutableStateOf("") }
+    var errorEditorial by remember { mutableStateOf("") }
+    var errorAnio by remember { mutableStateOf("") }
+
+
+
+    LaunchedEffect(Unit){
+
         viewModel.obtenerLibro(id)
+
     }
 
-    LaunchedEffect(libro) {
+
+
+    LaunchedEffect(libro){
 
         libro?.let {
 
@@ -57,95 +65,454 @@ fun EditarLibroScreen(
 
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp)
-    ) {
 
-        Text(
-            text = "Editar libro",
-            style = MaterialTheme.typography.headlineMedium
-        )
 
-        Spacer(modifier = Modifier.height(20.dp))
+    // Regresar solamente cuando Flask actualiza correctamente
 
-        if (cargando) {
-            CircularProgressIndicator()
-        }
+    LaunchedEffect(exito){
 
-        error?.let {
-            Text(text = it)
-        }
+        if(exito){
 
-        OutlinedTextField(
-            value = titulo,
-            onValueChange = { titulo = it },
-            label = { Text("Título") },
-            modifier = Modifier.fillMaxWidth()
-        )
+            viewModel.limpiarMensaje()
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = autor,
-            onValueChange = { autor = it },
-            label = { Text("Autor") },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = editorial,
-            onValueChange = { editorial = it },
-            label = { Text("Editorial") },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = anio,
-            onValueChange = { anio = it },
-            label = { Text("Año") },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Button(
-            onClick = {
-
-                if (
-                    titulo.isNotBlank() &&
-                    autor.isNotBlank() &&
-                    editorial.isNotBlank() &&
-                    anio.toIntOrNull() != null
-                ) {
-
-                    val libroActualizado = Libro(
-                        id = id,
-                        titulo = titulo,
-                        autor = autor,
-                        editorial = editorial,
-                        anio = anio.toInt()
-                    )
-
-                    viewModel.actualizarLibro(id, libroActualizado)
-
-                    regresar()
-
-                }
-
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-
-            Text("Actualizar")
+            regresar()
 
         }
 
     }
+
+
+
+
+    Column(
+
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp),
+
+        verticalArrangement = Arrangement.Center
+
+    ){
+
+
+
+        Card(
+
+            modifier = Modifier.fillMaxWidth(),
+
+            elevation = CardDefaults.cardElevation(
+                defaultElevation = 8.dp
+            )
+
+        ){
+
+
+
+            Column(
+
+                modifier = Modifier.padding(20.dp)
+
+            ){
+
+
+
+                Text(
+
+                    text = "Editar información del libro",
+
+                    style = MaterialTheme.typography.headlineSmall,
+
+                    fontWeight = FontWeight.Bold
+
+                )
+
+
+
+                Spacer(
+                    modifier = Modifier.height(20.dp)
+                )
+
+
+
+                if(cargando){
+
+                    CircularProgressIndicator()
+
+                    Spacer(
+                        modifier = Modifier.height(10.dp)
+                    )
+
+                }
+
+
+
+
+                errorServidor?.let {
+
+
+                    Text(
+
+                        text = it,
+
+                        color = Color.Red
+
+                    )
+
+
+                    Spacer(
+                        modifier = Modifier.height(10.dp)
+                    )
+
+                }
+
+
+
+
+                CampoEditar(
+
+                    valor = titulo,
+
+                    cambio = {
+
+
+                        titulo = it
+
+
+                        errorTitulo =
+                            validarTexto(
+                                it,
+                                "El título"
+                            )
+
+
+                    },
+
+                    etiqueta = "Título",
+
+                    error = errorTitulo
+
+                )
+
+
+
+
+                Spacer(
+                    modifier = Modifier.height(10.dp)
+                )
+
+
+
+
+                CampoEditar(
+
+                    valor = autor,
+
+                    cambio = {
+
+
+                        autor = it
+
+
+                        errorAutor =
+                            validarTexto(
+                                it,
+                                "El autor"
+                            )
+
+
+                    },
+
+                    etiqueta = "Autor",
+
+                    error = errorAutor
+
+                )
+
+
+
+
+
+                Spacer(
+                    modifier = Modifier.height(10.dp)
+                )
+
+
+
+
+                CampoEditar(
+
+                    valor = editorial,
+
+                    cambio = {
+
+
+                        editorial = it
+
+
+                        errorEditorial =
+                            validarTexto(
+                                it,
+                                "La editorial"
+                            )
+
+
+                    },
+
+                    etiqueta = "Editorial",
+
+                    error = errorEditorial
+
+                )
+
+
+
+
+
+                Spacer(
+                    modifier = Modifier.height(10.dp)
+                )
+
+
+
+
+                OutlinedTextField(
+
+                    value = anio,
+
+
+                    onValueChange = {
+
+
+                        if(it.all { c -> c.isDigit() }){
+
+
+                            anio = it
+
+
+                            errorAnio =
+                                validarAnio(it)
+
+
+                        }
+
+
+                    },
+
+
+                    label = {
+
+                        Text("Año")
+
+                    },
+
+
+                    modifier = Modifier.fillMaxWidth(),
+
+
+                    isError = errorAnio.isNotEmpty()
+
+                )
+
+
+
+
+                if(errorAnio.isNotEmpty()){
+
+
+                    Text(
+
+                        text = errorAnio,
+
+                        color = Color.Red
+
+                    )
+
+
+                }
+
+
+
+
+                Spacer(
+                    modifier = Modifier.height(20.dp)
+                )
+
+
+
+
+
+                Button(
+
+                    enabled = !cargando,
+
+
+                    modifier = Modifier
+
+                        .fillMaxWidth()
+
+                        .height(50.dp),
+
+
+
+                    onClick = {
+
+
+
+                        errorTitulo =
+                            validarTexto(
+                                titulo,
+                                "El título"
+                            )
+
+
+                        errorAutor =
+                            validarTexto(
+                                autor,
+                                "El autor"
+                            )
+
+
+                        errorEditorial =
+                            validarTexto(
+                                editorial,
+                                "La editorial"
+                            )
+
+
+                        errorAnio =
+                            validarAnio(anio)
+
+
+
+
+                        if(
+
+                            errorTitulo.isEmpty() &&
+
+                            errorAutor.isEmpty() &&
+
+                            errorEditorial.isEmpty() &&
+
+                            errorAnio.isEmpty()
+
+                        ){
+
+
+
+                            val libroActualizado = Libro(
+
+
+                                id = id,
+
+
+                                titulo = titulo,
+
+
+                                autor = autor,
+
+
+                                editorial = editorial,
+
+
+                                anio = anio.toInt()
+
+
+                            )
+
+
+
+                            viewModel.actualizarLibro(
+
+                                id,
+
+                                libroActualizado
+
+                            )
+
+
+                        }
+
+
+                    }
+
+                ){
+
+
+                    Text("Actualizar libro")
+
+
+                }
+
+
+
+            }
+
+
+        }
+
+
+    }
+
+
+}
+
+
+
+
+
+@Composable
+fun CampoEditar(
+
+    valor:String,
+
+    cambio:(String)->Unit,
+
+    etiqueta:String,
+
+    error:String
+
+){
+
+
+    Column {
+
+
+        OutlinedTextField(
+
+            value = valor,
+
+            onValueChange = cambio,
+
+            label = {
+
+                Text(etiqueta)
+
+            },
+
+            modifier = Modifier.fillMaxWidth(),
+
+            isError = error.isNotEmpty()
+
+        )
+
+
+
+        if(error.isNotEmpty()){
+
+
+            Text(
+
+                text = error,
+
+                color = Color.Red
+
+            )
+
+
+        }
+
+
+    }
+
 
 }

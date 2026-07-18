@@ -8,16 +8,16 @@
     },
     {
         "id": 2,
-        "titulo": "Don Quijote de la Mancha",
+        "titulo": "Don Quijote de la Mancha ",
         "autor": "Miguel de Cervantes",
-        "editorial": "HWG",
+        "editorial": "Inglaterra",
         "anio": 1605
     },
     {
-        "anio": 1678,
-        "autor": "Williams Sharkpear",
-        "editorial": "Oxfort",
-        "titulo": "La cumbre Escarlata",
-        "id": 5
+        "id": 3,
+        "titulo": "Prueba BD",
+        "autor": "BDW",
+        "editorial": "prueba1",
+        "anio": 1234
     }
 ]

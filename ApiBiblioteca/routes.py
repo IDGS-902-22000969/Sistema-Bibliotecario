@@ -1,128 +1,246 @@
 from flask import Blueprint, request, jsonify
-import json
-import os
+from database import get_connection
+
 
 api = Blueprint("api", __name__)
-
-ARCHIVO = "libros.json"
-
-
-# ==========================
-# Leer libros del archivo JSON
-# ==========================
-def cargar_libros():
-    if not os.path.exists(ARCHIVO):
-        with open(ARCHIVO, "w", encoding="utf-8") as archivo:
-            json.dump([], archivo, indent=4)
-
-    with open(ARCHIVO, "r", encoding="utf-8") as archivo:
-        return json.load(archivo)
-
-
-# ==========================
-# Guardar libros en el archivo JSON
-# ==========================
-def guardar_libros(libros):
-    with open(ARCHIVO, "w", encoding="utf-8") as archivo:
-        json.dump(libros, archivo, indent=4, ensure_ascii=False)
 
 
 # ==========================
 # GET - Obtener todos los libros
 # ==========================
+
 @api.route("/libros", methods=["GET"])
 def get_libros():
-    return jsonify(cargar_libros())
+
+    conexion = get_connection()
+
+    cursor = conexion.cursor(dictionary=True)
+
+    cursor.execute(
+        "SELECT * FROM libros"
+    )
+
+    libros = cursor.fetchall()
+
+
+    cursor.close()
+    conexion.close()
+
+
+    return jsonify(libros)
+
 
 
 # ==========================
-# GET - Obtener un libro por ID
+# GET - Obtener libro por ID
 # ==========================
+
 @api.route("/libros/<int:id>", methods=["GET"])
 def get_libro(id):
 
-    libros = cargar_libros()
+    conexion = get_connection()
 
-    for libro in libros:
-        if libro["id"] == id:
-            return jsonify(libro)
+    cursor = conexion.cursor(dictionary=True)
 
-    return jsonify({"mensaje": "Libro no encontrado"}), 404
+
+    cursor.execute(
+        "SELECT * FROM libros WHERE id=%s",
+        (id,)
+    )
+
+
+    libro = cursor.fetchone()
+
+
+    cursor.close()
+    conexion.close()
+
+
+    if libro:
+
+        return jsonify(libro)
+
+
+    return jsonify({
+        "mensaje":"Libro no encontrado"
+    }),404
+
+
 
 
 # ==========================
-# POST - Agregar un libro
+# POST - Agregar libro
 # ==========================
+
 @api.route("/libros", methods=["POST"])
 def post_libro():
 
-    libros = cargar_libros()
+
     datos = request.get_json()
 
-    nuevo_libro = {
-        "id": max([libro["id"] for libro in libros], default=0) + 1,
-        "titulo": datos["titulo"],
-        "autor": datos["autor"],
-        "editorial": datos["editorial"],
-        "anio": datos["anio"]
-    }
 
-    libros.append(nuevo_libro)
+    conexion = get_connection()
 
-    guardar_libros(libros)
+    cursor = conexion.cursor()
+
+
+
+    sql = """
+        INSERT INTO libros
+        (titulo, autor, editorial, anio)
+        VALUES (%s,%s,%s,%s)
+    """
+
+
+
+    valores = (
+
+        datos["titulo"],
+
+        datos["autor"],
+
+        datos["editorial"],
+
+        datos["anio"]
+
+    )
+
+
+    cursor.execute(sql,valores)
+
+    conexion.commit()
+
+
+    id_libro = cursor.lastrowid
+
+
+    cursor.close()
+
+    conexion.close()
+
+
 
     return jsonify({
-        "mensaje": "Libro agregado correctamente",
-        "libro": nuevo_libro
-    }), 201
+
+        "mensaje":"Libro agregado correctamente",
+
+        "id":id_libro
+
+    }),201
+
+
+
 
 
 # ==========================
-# PUT - Actualizar un libro
+# PUT - Actualizar libro
 # ==========================
+
 @api.route("/libros/<int:id>", methods=["PUT"])
 def put_libro(id):
 
-    libros = cargar_libros()
+
     datos = request.get_json()
 
-    for libro in libros:
 
-        if libro["id"] == id:
+    conexion = get_connection()
 
-            libro["titulo"] = datos.get("titulo", libro["titulo"])
-            libro["autor"] = datos.get("autor", libro["autor"])
-            libro["editorial"] = datos.get("editorial", libro["editorial"])
-            libro["anio"] = datos.get("anio", libro["anio"])
+    cursor = conexion.cursor()
 
-            guardar_libros(libros)
 
-            return jsonify({
-                "mensaje": "Libro actualizado correctamente",
-                "libro": libro
-            })
 
-    return jsonify({"mensaje": "Libro no encontrado"}), 404
+    sql = """
+
+    UPDATE libros SET
+
+    titulo=%s,
+
+    autor=%s,
+
+    editorial=%s,
+
+    anio=%s
+
+    WHERE id=%s
+
+    """
+
+
+
+    valores=(
+
+        datos["titulo"],
+
+        datos["autor"],
+
+        datos["editorial"],
+
+        datos["anio"],
+
+        id
+
+    )
+
+
+
+    cursor.execute(sql,valores)
+
+
+    conexion.commit()
+
+
+
+    cursor.close()
+
+    conexion.close()
+
+
+
+    return jsonify({
+
+        "mensaje":"Libro actualizado correctamente"
+
+    })
+
+
+
+
 
 
 # ==========================
-# DELETE - Eliminar un libro
+# DELETE - Eliminar libro
 # ==========================
+
 @api.route("/libros/<int:id>", methods=["DELETE"])
 def delete_libro(id):
 
-    libros = cargar_libros()
 
-    for libro in libros:
+    conexion = get_connection()
 
-        if libro["id"] == id:
+    cursor = conexion.cursor()
 
-            libros.remove(libro)
 
-            guardar_libros(libros)
 
-            return jsonify({
-                "mensaje": "Libro eliminado correctamente"
-            })
+    cursor.execute(
 
-    return jsonify({"mensaje": "Libro no encontrado"}), 404
+        "DELETE FROM libros WHERE id=%s",
+
+        (id,)
+
+    )
+
+
+    conexion.commit()
+
+
+    cursor.close()
+
+    conexion.close()
+
+
+
+    return jsonify({
+
+        "mensaje":"Libro eliminado correctamente"
+
+    })
